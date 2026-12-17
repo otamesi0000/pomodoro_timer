@@ -111,5 +111,19 @@ for line in "work started (1/2, 3 s)" "work started (2/2, 3 s)" \
     grep -qF "$line" "$out/timer.log" || ng "$LINENO ($line)"
 done
 
+### トピックとサービスの型が README のとおりになっている
+timeout 60 ros2 run pomodoro_timer pomodoro_timer > "$out/type.log" 2>&1 &
+type_pid=$!
+for _ in $(seq 40); do
+    [ -n "$(ros2 topic type /pomodoro/remaining 2> /dev/null)" ] && break
+    sleep 1
+done
+[ "$(ros2 topic type /pomodoro/phase)" = "std_msgs/msg/String" ] || ng "$LINENO"
+[ "$(ros2 topic type /pomodoro/remaining)" = "std_msgs/msg/Int32" ] || ng "$LINENO"
+[ "$(ros2 service type /pomodoro/pause)" = "std_srvs/srv/Trigger" ] || ng "$LINENO"
+[ "$(ros2 service type /pomodoro/reset)" = "std_srvs/srv/Trigger" ] || ng "$LINENO"
+kill "$type_pid"
+wait
+
 [ "$res" = 0 ] && echo OK
 exit $res
