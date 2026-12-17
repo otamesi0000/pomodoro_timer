@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 Haru Motoyama
+# SPDX-License-Identifier: BSD-3-Clause
+
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    container: ros:jazzy
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ros2_ws/src/pomodoro_timer
+      - name: check dependencies
+        run: |
+          apt-get update
+          rosdep update --rosdistro jazzy
+          rosdep install -i --from-path ros2_ws/src --rosdistro jazzy -y
+      - name: build and test
+        run: bash -xv ./ros2_ws/src/pomodoro_timer/test/test.bash $GITHUB_WORKSPACE
+
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: flake8
+        run: |
+          pip install flake8
+          flake8 .
+      - name: shellcheck
+        run: shellcheck -S warning test/test.bash
