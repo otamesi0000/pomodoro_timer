@@ -125,5 +125,28 @@ done
 kill "$type_pid"
 wait
 
+### launch の引数で時間を変えられる（作業0.1分 = 6秒）
+timeout 60 ros2 launch pomodoro_timer pomodoro_timer.launch.py work_minutes:=0.1 \
+    > "$out/launch_arg.log" 2>&1 &
+launch_pid=$!
+timeout 55 ros2 topic echo /pomodoro/remaining std_msgs/msg/Int32 > "$out/launch_arg_remaining.log" 2> /dev/null &
+echo_pid=$!
+first=""
+for _ in $(seq 45); do
+    first=$(awk '/^data:/{print $2; exit}' "$out/launch_arg_remaining.log")
+    [ -n "$first" ] && break
+    sleep 1
+done
+kill "$echo_pid" "$launch_pid"
+wait
+echo "launch_arg remaining: $first"
+[ -n "$first" ] && [ "$first" -ge 1 ] && [ "$first" -le 6 ] || ng "$LINENO"
+
+### 1秒より短い時間を指定すると1秒になる
+timeout 10 ros2 run pomodoro_timer pomodoro_timer --ros-args -p work_minutes:=0.001 \
+    > "$out/short.log" 2>&1
+cat "$out/short.log"
+grep -qF "work started (1/4, 1 s)" "$out/short.log" || ng "$LINENO"
+
 [ "$res" = 0 ] && echo OK
 exit $res
