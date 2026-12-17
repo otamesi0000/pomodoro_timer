@@ -104,5 +104,12 @@ for p in "work_minutes:=0" "break_minutes:=-1" "work_minutes:=abc" \
     [ "$?" = 1 ] || ng "$LINENO ($p)"
 done
 
+### ログで、各フェーズの長さと作業の回数が正しいか確かめる
+### （作業3秒で1/2と2/2、休憩3秒、長い休憩6秒）
+for line in "work started (1/2, 3 s)" "work started (2/2, 3 s)" \
+            "break started (3 s)" "long_break started (6 s)"; do
+    grep -qF "$line" "$out/timer.log" || ng "$LINENO ($line)"
+done
+
 [ "$res" = 0 ] && echo OK
 exit $res
